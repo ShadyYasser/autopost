@@ -1,0 +1,84 @@
+name: dashboard-action
+run-name: "dashboard: ${{ inputs.action }} ${{ inputs.brand }} ${{ inputs.row }} ${{ inputs.video }}"
+
+# A change asked from the web dashboard: edit or add a Takwin dua (Google Sheet), skip / unskip a video,
+# pause / resume automatic publishing. Texts arrive as inputs and reach Python through env vars only.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "What to do"
+        type: choice
+        options: [sheet-update, sheet-add, skip, unskip, pause, resume]
+      brand:
+        description: "Brand id (sheet actions)"
+        type: string
+        default: "takwin"
+      row:
+        description: "Sheet row number (sheet-update)"
+        type: string
+        default: ""
+      caption:
+        description: "Dua / caption text (sheet actions)"
+        type: string
+        default: ""
+      title:
+        description: "Title, at most 100 characters (sheet actions)"
+        type: string
+        default: ""
+      video:
+        description: "Drive file id (skip / unskip)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write   # commit state/state.db (skip / pause flags)
+
+concurrency:
+  group: autopost-dashboard-action
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONPATH: src
+      PYTHONUNBUFFERED: "1"
+      SECRETS_JSON: ${{ toJSON(secrets) }}
+      A_ACTION: ${{ inputs.action }}
+      A_BRAND: ${{ inputs.brand }}
+      A_ROW: ${{ inputs.row }}
+      A_CAPTION: ${{ inputs.caption }}
+      A_TITLE: ${{ inputs.title }}
+      A_VIDEO: ${{ inputs.video }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Apply
+        run: |
+          set -euo pipefail
+          args=(--action "$A_ACTION")
+          [ -n "$A_BRAND" ] && args+=(--brand "$A_BRAND")
+          [ -n "$A_ROW" ] && args+=(--row "$A_ROW")
+          [ -n "$A_CAPTION" ] && args+=(--caption "$A_CAPTION")
+          [ -n "$A_TITLE" ] && args+=(--title "$A_TITLE")
+          [ -n "$A_VIDEO" ] && args+=(--video "$A_VIDEO")
+          python -m autopost dashboard-action "${args[@]}"
+
+      - name: Commit state
+        if: success() && !startsWith(inputs.action, 'sheet-')
+        env:
+          AUTOPOST_KV_OURS_PREFIXES: "ctl:"
+        run: bash scripts/commit_state.sh "dashboard ${{ inputs.action }} ${{ github.run_id }}"
