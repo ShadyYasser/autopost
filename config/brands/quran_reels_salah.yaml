@@ -18,8 +18,8 @@ text_source:
 
 streams:
   main:
-    # Drive: My Drive › Kalima_Sawaa and takewn › quran.reels.salah - الصلاة على النبي
-    drive_folder_id: "1ut8ZzNviK74QEBs0cuJ_cxjlB5dZAFwW"
+    # Drive: My Drive › Kalima_Sawaa and takewn › quran.reels.dailyy › الصلاة على النبي
+    drive_folder_id: "1ewG4mXWaz-TTIhnYyKf0Z292BLNlDBGG"
     order: created_time        # oldest upload first
     slots: [afternoon]
     platforms: [facebook, instagram, tiktok, youtube]

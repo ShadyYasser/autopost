@@ -22,8 +22,8 @@ text_source:
 
 streams:
   main:
-    # Drive: My Drive › Kalima_Sawaa and takewn › quran.reels.dailyy (shared with autopost-bot through its parent)
-    drive_folder_id: "1o3Hz_w72l6tZ-I_S01XLdYgcoTlgqLmT"
+    # Drive: My Drive › Kalima_Sawaa and takewn › quran.reels.dailyy › ايات (shared with autopost-bot through its parent)
+    drive_folder_id: "1fEpxznqqsyRsY7EUJLm-y2XOiwYjntp_"
     order: created_time        # oldest upload first
     slots: [morning, noon, night]
     platforms: [facebook, instagram, tiktok, youtube]
