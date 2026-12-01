@@ -2,13 +2,13 @@ id: quran_reels
 name: ريلز القرآن يوميًا
 enabled: true
 
-# Four reels a day at fixed times, each moved at random by up to ±45 minutes.
+# Three Quran reels a day at fixed times, each moved at random by up to ±45 minutes.
+# The fourth daily reel (about 17:00) is a صلاة على النبي reel: brand quran_reels_salah, same accounts.
 min_slot_spacing_minutes: 120
 
 slots:
   morning: { type: fixed, at: "09:00", jitter_minutes: 45 }
   noon: { type: fixed, at: "13:00", jitter_minutes: 45 }
-  afternoon: { type: fixed, at: "17:00", jitter_minutes: 45 }
   night: { type: fixed, at: "21:00", jitter_minutes: 45 }
 
 text_source:
@@ -22,10 +22,10 @@ text_source:
 
 streams:
   main:
-    # Drive: My Drive › Kalima_Sawaa and takewn › quran.reels.dailyy (shared with autopost-bot through its parent)
-    drive_folder_id: "1o3Hz_w72l6tZ-I_S01XLdYgcoTlgqLmT"
+    # Drive: My Drive › Kalima_Sawaa and takewn › quran.reels.dailyy › ايات (shared with autopost-bot through its parent)
+    drive_folder_id: "1fEpxznqqsyRsY7EUJLm-y2XOiwYjntp_"
     order: created_time        # oldest upload first
-    slots: [morning, noon, afternoon, night]
+    slots: [morning, noon, night]
     platforms: [facebook, instagram, tiktok, youtube]
 
 templates:

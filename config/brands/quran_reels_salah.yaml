@@ -1,0 +1,54 @@
+id: quran_reels_salah
+name: ريلز القرآن يوميًا — الصلاة على النبي
+enabled: true
+
+# One صلاة على النبي reel a day on the same accounts as quran_reels (its Quran slots are 09:00, 13:00, 21:00).
+slots:
+  afternoon: { type: fixed, at: "17:00", jitter_minutes: 45 }
+
+text_source:
+  type: sheet
+  # Drive: My Drive › Kalima_Sawaa and takewn › quran-reels-salah-data (autopost-bot can edit it)
+  # Fixed texts: forms of the صلاة على النبي and its established virtues, each with its source.
+  sheet_id: "1UZhvJtHBR__1TntHLdAXw3X9hSRE7hVpvQFOqMdYPPk"
+  worksheet_index: 0
+  header_rows: 1               # row 1 = caption | title | posted_at
+  columns: { caption: A, title: B }   # used in order and started again after the last one
+  posted_at_column: C
+
+streams:
+  main:
+    # Drive: My Drive › Kalima_Sawaa and takewn › quran.reels.dailyy › الصلاة على النبي
+    drive_folder_id: "1ewG4mXWaz-TTIhnYyKf0Z292BLNlDBGG"
+    order: created_time        # oldest upload first
+    slots: [afternoon]
+    platforms: [facebook, instagram, tiktok, youtube]
+
+templates:
+  facebook:  { text: "{caption}\n\n#الصلاة_على_النبي #اللهم_صل_على_محمد #ريلز_القرآن_يوميًا" }
+  instagram: { text: "{caption}\n\n#الصلاة_على_النبي #اللهم_صل_على_محمد #ريلز_القرآن_يوميًا" }
+  tiktok:    { text: "{caption} #الصلاة_على_النبي #اللهم_صل_على_محمد #ريلز_القرآن_يوميًا" }
+  youtube:   { title: "{title}", description: "{caption}\n\n#الصلاة_على_النبي #اللهم_صل_على_محمد #ريلز_القرآن_يوميًا #Shorts" }
+
+platforms:
+  facebook:
+    provider: direct
+    page_id: "1471015059426112"
+    token_secret: META_PAGE_TOKEN_QURAN
+    format: reel
+  instagram:
+    provider: direct
+    ig_user_id: "17841450578426367"      # @quran_reels_dailyy
+    token_secret: META_PAGE_TOKEN_QURAN
+  tiktok:
+    provider: buffer
+    buffer_account: youtube_acct         # the second Buffer account (with the YouTube channels)
+    channel: "quran_reels_daily"
+  youtube:
+    provider: buffer
+    buffer_account: tiktok_acct          # the first Buffer account (shadyyasser44.1), next to the two TikToks
+    channel: "ريلز القرآن يوميًا"
+    shorts_check: { vertical: true, max_seconds: 180 }
+    fallback: direct           # manual Telegram hand-off while youtube_direct.enabled is false
+    privacy: private
+    category_id: "27"
