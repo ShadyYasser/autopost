@@ -1,0 +1,72 @@
+id: takwin_salah
+name: تكوين — الصلاة على النبي
+enabled: true
+
+# One صلاة على النبي reel a day on Takwin's accounts, as Takwin's fourth daily video.
+# Takwin itself posts 15 min before Fajr and Maghrib (fixed) and once in 12:00-16:00 or late at night.
+# This slot picks one of two windows kept well away from all three:
+#   morning: an hour after sunrise until 11:00 / evening: 45 min to 2.5 h after Maghrib.
+slots:
+  salah:
+    type: pick_window
+    windows:
+      - label: morning
+        start: { prayer: sunrise, offset_minutes: 60 }
+        end: { time: "11:00" }
+      - label: evening
+        start: { prayer: maghrib, offset_minutes: 45 }
+        end: { prayer: maghrib, offset_minutes: 150 }
+
+text_source:
+  type: sheet
+  # Drive: My Drive › Kalima_Sawaa and takewn › takwin-salah-data (autopost-bot can edit it)
+  # Fixed texts: forms of the صلاة على النبي and its established virtues, each with its source.
+  sheet_id: "1Icmc7jJpqWCHPpRZulo9SFvSIT5xSD-sUNpQkdj3S2I"
+  worksheet_index: 0
+  header_rows: 1               # row 1 = caption | title | posted_at
+  columns: { caption: A, title: B }   # used in order and started again after the last one
+  posted_at_column: C
+
+streams:
+  main:
+    # Drive: Takwin's folder › صلاة علي النبي محمد "تكوين " (Takwin's own stream only reads the files directly in its folder)
+    drive_folder_id: "1SoTtYVl866KjsIOzYJGVjoyIIzj5Nu-a"
+    order: created_time        # oldest upload first
+    slots: [salah]
+    platforms: [facebook, instagram, tiktok, youtube, pinterest]
+
+templates:
+  facebook:  { text: "{caption}\n\n#الصلاة_على_النبي #اللهم_صل_على_محمد" }
+  instagram: { text: "{caption}\n\n#الصلاة_على_النبي #اللهم_صل_على_محمد" }
+  tiktok:    { text: "{caption} #الصلاة_على_النبي #اللهم_صل_على_محمد" }
+  youtube:   { title: "{title}", description: "{caption}\n\n#الصلاة_على_النبي #اللهم_صل_على_محمد" }
+  pinterest: { title: "{title}", description: "{caption}" }
+
+platforms:
+  facebook:
+    provider: direct
+    page_id: "771477079389943"
+    token_secret: META_PAGE_TOKEN_TAKWIN
+    format: reel
+  instagram:
+    provider: direct
+    ig_user_id: "17841455147710531"
+    token_secret: META_PAGE_TOKEN_TAKWIN
+  tiktok:
+    provider: buffer
+    buffer_account: tiktok_acct
+    channel: "_takwen"
+  youtube:
+    provider: buffer
+    buffer_account: youtube_acct
+    channel: "TAKWEN تكوين"
+    shorts_check: { vertical: true, max_seconds: 180 }
+    fallback: direct           # direct = manual Telegram hand-off while youtube_direct.enabled is false
+    privacy: private
+    category_id: "27"
+    refresh_token_secret: YOUTUBE_REFRESH_TOKEN_TAKWIN
+  pinterest:
+    provider: direct
+    enabled: false             # turn on once the board id and Pinterest secrets are set
+    board_id: "REPLACE_WITH_PINTEREST_BOARD_ID"
+    refresh_token_secret: PINTEREST_REFRESH_TOKEN_TAKWIN
