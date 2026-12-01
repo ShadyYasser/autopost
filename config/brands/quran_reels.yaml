@@ -47,7 +47,7 @@ platforms:
   tiktok:
     provider: buffer
     buffer_account: youtube_acct         # the second Buffer account (with the YouTube channels)
-    channel: "quran_reels_daily"
+    channel: "quran.reels.dailyy"
   youtube:
     provider: buffer
     buffer_account: tiktok_acct          # the first Buffer account (shadyyasser44.1), next to the two TikToks
