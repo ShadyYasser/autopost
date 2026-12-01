@@ -838,6 +838,54 @@ def cmd_status(args, app: AppConfig) -> int:
     return 0
 
 
+def cmd_dashboard_export(args, app: AppConfig) -> int:
+    """Write the dashboard's status.json (read-only: works on a throwaway copy of the state)."""
+    from .dashboard import build_status
+
+    secrets = Secrets()
+    state, tmpdir = open_state(args.state, throwaway=True)
+    try:
+        content = make_content(app, state, secrets, dry_run=True)
+        if not isinstance(content, DriveContent):
+            content = None
+        status = build_status(app, state, content, datetime.now(app.settings.tz))
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(status, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"wrote {out} ({out.stat().st_size:,} bytes); problems: {len(status['problems'])}")
+        for p in status["problems"]:
+            print(f"  ! {p}")
+        return 0
+    finally:
+        state.close()
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+
+def cmd_dashboard_action(args, app: AppConfig) -> int:
+    """One change asked from the dashboard (edit/add a sheet row, skip/unskip, pause/resume)."""
+    from .dashboard import ActionError, apply_action
+
+    secrets = Secrets()
+    state = State(args.state)
+    try:
+        content = None
+        if args.action.startswith("sheet-"):
+            content = make_content(app, state, secrets, dry_run=True)
+            if not isinstance(content, DriveContent):
+                content = None
+        try:
+            report = apply_action(app, state, content, args.action, brand=args.brand or "",
+                                  row=args.row, caption=args.caption or "", title=args.title or "",
+                                  video=args.video or "")
+        except ActionError as exc:
+            print(f"refused: {exc}", file=sys.stderr)
+            return 2
+        print(report)
+        return 0
+    finally:
+        state.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="autopost")
     parser.add_argument("--config", default=str(ROOT / "config"))
@@ -895,6 +943,18 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("status", help="show state")
 
+    p = sub.add_parser("dashboard-export", help="write the web dashboard's status.json (read-only)")
+    p.add_argument("--out", default=str(ROOT / "site" / "data" / "status.json"))
+
+    p = sub.add_parser("dashboard-action", help="apply one change asked from the web dashboard")
+    p.add_argument("--action", required=True,
+                   choices=["sheet-update", "sheet-add", "skip", "unskip", "pause", "resume"])
+    p.add_argument("--brand")
+    p.add_argument("--row", type=int)
+    p.add_argument("--caption")
+    p.add_argument("--title")
+    p.add_argument("--video")
+
     p = sub.add_parser("merge-state", help="merge two state DBs (push-conflict resolution)")
     p.add_argument("--theirs", required=True)
     p.add_argument("--ours", required=True)
@@ -912,7 +972,8 @@ def main(argv: list[str] | None = None) -> int:
     use_clock_for_logs(app.settings.tz)
     try:
         return {"validate": cmd_validate, "plan": cmd_plan, "run": cmd_run, "sources": cmd_sources,
-                "prescreen": cmd_prescreen, "telegram-control": cmd_telegram_control, "check": cmd_check, "test-post": cmd_test_post, "meta-info": cmd_meta_info, "merge-state": cmd_merge_state, "status": cmd_status}[args.command](
+                "prescreen": cmd_prescreen, "telegram-control": cmd_telegram_control, "check": cmd_check, "test-post": cmd_test_post, "meta-info": cmd_meta_info, "merge-state": cmd_merge_state, "status": cmd_status,
+                "dashboard-export": cmd_dashboard_export, "dashboard-action": cmd_dashboard_action}[args.command](
             args, app)
     except (MissingSecret, GoogleError) as exc:
         print(str(exc), file=sys.stderr)
