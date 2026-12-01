@@ -21,7 +21,7 @@ def make_config(tmp_path: Path, mutate=None) -> Path:
 
 
 def test_shipped_config_loads(app):
-    assert set(app.brands) == {"takwin", "kalima_sawaa"}
+    assert set(app.brands) == {"takwin", "kalima_sawaa", "quran_reels"}
     k = app.brands["kalima_sawaa"]
     assert k.streams_for_slot("night") == ["short", "long"]
     long_yt = k.platform_for("long", "youtube")

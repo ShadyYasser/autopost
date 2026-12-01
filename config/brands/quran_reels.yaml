@@ -1,0 +1,53 @@
+id: quran_reels
+name: ريلز القرآن يوميًا
+enabled: true
+
+# Four reels a day at fixed times, each moved at random by up to ±45 minutes.
+min_slot_spacing_minutes: 120
+
+slots:
+  morning: { type: fixed, at: "09:00", jitter_minutes: 45 }
+  noon: { type: fixed, at: "13:00", jitter_minutes: 45 }
+  afternoon: { type: fixed, at: "17:00", jitter_minutes: 45 }
+  night: { type: fixed, at: "21:00", jitter_minutes: 45 }
+
+text_source:
+  type: filename               # {title} = file name without extension
+  strip_prefixes: ["Copy of ", "نسخة من "]
+
+streams:
+  main:
+    # Drive: My Drive › Kalima_Sawaa and takewn › quran.reels.dailyy (shared with autopost-bot through its parent)
+    drive_folder_id: "1o3Hz_w72l6tZ-I_S01XLdYgcoTlgqLmT"
+    order: created_time        # oldest upload first
+    slots: [morning, noon, afternoon, night]
+    platforms: [facebook, instagram, tiktok, youtube]
+
+templates:
+  facebook:  { text: "{title}\n\n#ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن" }
+  instagram: { text: "{title}\n\n#ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن #quran" }
+  tiktok:    { text: "{title} #ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن" }
+  youtube:   { title: "{title}", description: "{title}\n\n#ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن #Shorts" }
+
+platforms:
+  facebook:
+    provider: direct
+    page_id: "1471015059426112"
+    token_secret: META_PAGE_TOKEN_QURAN
+    format: reel
+  instagram:
+    provider: direct
+    ig_user_id: "17841450578426367"      # @quran_reels_dailyy
+    token_secret: META_PAGE_TOKEN_QURAN
+  tiktok:
+    provider: buffer
+    buffer_account: youtube_acct         # the second Buffer account (with the YouTube channels)
+    channel: "quran_reels_daily"
+  youtube:
+    provider: buffer
+    buffer_account: tiktok_acct          # the first Buffer account (shadyyasser44.1), next to the two TikToks
+    channel: "ريلز القرآن يوميًا"
+    shorts_check: { vertical: true, max_seconds: 180 }
+    fallback: direct           # manual Telegram hand-off while youtube_direct.enabled is false
+    privacy: private
+    category_id: "27"
