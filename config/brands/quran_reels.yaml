@@ -12,8 +12,13 @@ slots:
   night: { type: fixed, at: "21:00", jitter_minutes: 45 }
 
 text_source:
-  type: filename               # {title} = file name without extension
-  strip_prefixes: ["Copy of ", "نسخة من "]
+  type: sheet
+  # Drive: My Drive › Kalima_Sawaa and takewn › quran-reels-data (autopost-bot can edit it)
+  sheet_id: "1IK3YVkAnCX3Zwf85Ml3gk6s-pZ9LcTJsUTFTJKGqY_U"
+  worksheet_index: 0
+  header_rows: 1               # row 1 = caption | title | posted_at
+  columns: { caption: A, title: B }   # 200 general texts, used in order and started again after the last one
+  posted_at_column: C
 
 streams:
   main:
@@ -24,10 +29,10 @@ streams:
     platforms: [facebook, instagram, tiktok, youtube]
 
 templates:
-  facebook:  { text: "{title}\n\n#ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن" }
-  instagram: { text: "{title}\n\n#ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن #quran" }
-  tiktok:    { text: "{title} #ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن" }
-  youtube:   { title: "{title}", description: "{title}\n\n#ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن #Shorts" }
+  facebook:  { text: "{caption}\n\n#ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن" }
+  instagram: { text: "{caption}\n\n#ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن #quran" }
+  tiktok:    { text: "{caption} #ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن" }
+  youtube:   { title: "{title}", description: "{caption}\n\n#ريلز_القرآن_يوميًا #القرآن_الكريم #تلاوة_خاشعة #قرآن #Shorts" }
 
 platforms:
   facebook:
