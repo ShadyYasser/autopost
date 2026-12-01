@@ -74,7 +74,9 @@ def build_status(app: AppConfig, state: State, content: DriveContent | None, now
 
     queues: dict[tuple[str, str], list[dict]] = {}
     for brand in app.enabled_brands():
-        b = {"id": brand.id, "name": brand.name, "streams": [], "sheet": None, "slots": list(brand.slots)}
+        fb = brand.platforms.get("facebook")
+        b = {"id": brand.id, "name": brand.name, "streams": [], "sheet": None, "slots": list(brand.slots),
+             "page": (fb.page_id if fb is not None and fb.page_id else brand.id)}
         src = brand.text_source
         if isinstance(src, SheetTextSource) and content is not None:
             b["sheet"] = _sheet_status(src, state, content, brand.id, tz, out["problems"])

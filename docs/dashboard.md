@@ -7,7 +7,8 @@ A glass-style page (Takwen colors) that shows, for every account:
 - how many videos are left in each Drive folder and for how many days they last
 - the queue: which video goes out next, in order, with "publish now", "one platform" and "skip"
 - today's and tomorrow's slots with the video (and the Takwin dua) that is next in line for each
-- the Takwin duas from the Google Sheet, editable in place, plus "new dua"
+- the texts of every sheet-based brand (Takwin duas, Quran reels, الصلاة على النبي), editable in place,
+  plus "new row"; brands that post to the same Facebook page are shown as one page
 - everything published in the last 30 days with links, and totals per platform
 - a pause / resume switch for automatic publishing
 

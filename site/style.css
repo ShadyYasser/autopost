@@ -271,3 +271,12 @@ ol.steps li { margin: 4px 0; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
   .kpi .value { font-size: 30px; }
 }
+
+/* page groups and sheet picker */
+.page-head { display: flex; align-items: baseline; gap: 12px; margin: 4px 6px -6px; }
+.page-name { font-family: var(--display); font-size: 26px; color: var(--champagne); line-height: 1.3; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 5px; border-radius: 999px; align-self: flex-start;
+  background: rgba(18, 12, 14, .45); border: 1px solid var(--line); }
+.seg button { border: 0; background: transparent; padding: 7px 16px; border-radius: 999px; cursor: pointer; color: var(--ivory-dim); font-size: 14px; }
+.seg button small { opacity: .7; }
+.seg button.on { background: linear-gradient(180deg, var(--champagne), var(--gold)); color: var(--ink); font-weight: 600; }

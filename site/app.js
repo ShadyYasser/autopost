@@ -7,13 +7,23 @@
   const PLATFORM = { facebook: 'فيسبوك', instagram: 'إنستجرام', tiktok: 'تيك توك', youtube: 'يوتيوب', pinterest: 'بنترست' };
   const PLATFORM_ORDER = ['facebook', 'instagram', 'tiktok', 'youtube', 'pinterest'];
   const PLATFORM_COLOR = { facebook: '#d8b888', instagram: '#b0566a', tiktok: '#f5f0e1', youtube: '#8c3344', pinterest: '#7d6a55' };
-  const SLOT = { fajr: 'الفجر', maghrib: 'المغرب', third: 'الميعاد التالت', morning: 'الصبح', afternoon: 'الضهر', evening: 'المسا', night: 'الليل' };
+  const SLOT = { fajr: 'الفجر', maghrib: 'المغرب', third: 'الميعاد التالت', morning: 'الصبح', noon: 'الضهر', afternoon: 'الضهر', evening: 'المسا', night: 'الليل' };
+  const SLOT_BY_BRAND = { 'quran_reels_salah/afternoon': 'العصر' };
+  const slotLabel = (brand, slot) => SLOT_BY_BRAND[`${brand}/${slot}`] || SLOT[slot] || slot;
   const STREAM = {
     'takwin/main': 'فيديوهات تكوين',
     'kalima_sawaa/short': 'ريلز معاذ (تيليجرام)',
     'kalima_sawaa/own': 'ريلز فولدرك',
     'kalima_sawaa/long': 'الفيديوهات الطويلة',
+    'quran_reels/main': 'ريلز الآيات',
+    'quran_reels_salah/main': 'ريلز الصلاة على النبي',
   };
+  const SHEET_TITLE = {
+    takwin: ['أدعية تكوين', 'الدعاء (الكابشن)'],
+    quran_reels: ['نصوص ريلز القرآن', 'النص (الكابشن)'],
+    quran_reels_salah: ['نصوص الصلاة على النبي', 'النص (الكابشن)'],
+  };
+  const sheetTitle = (id) => (SHEET_TITLE[id] || [brandName(id) + ' — النصوص', 'النص (الكابشن)']);
   const SLOT_STATUS = { scheduled: ['مستني', ''], in_progress: ['شغال دلوقتي', 'warn'], done: ['تم', 'ok'], partial: ['ناقص', 'warn'], skipped: ['اتخطى', 'bad'] };
   const DSTATUS = { sent: ['اتنشر', 'ok'], manual: ['بإيدك', 'warn'], failed: ['فشل', 'bad'], gave_up: ['فشل', 'bad'], skipped_deadline: ['فات ميعاده', 'bad'], pending: ['مستني', ''], checking: ['بيتأكد', 'warn'] };
   const BAD = new Set(['failed', 'gave_up', 'skipped_deadline']);
@@ -84,7 +94,7 @@
     branch: store.get('pd_branch', ''),
     pendingRows: store.get('pd_pending_rows', {}),   // row -> {caption, title, at}
     runs: [],
-    filters: { duaQuery: '', duaShow: 'all', postsBrand: '', postsAttention: false, statsBrand: '' },
+    filters: { sheetBrand: '', duaQuery: '', duaShow: 'all', postsBrand: '', postsAttention: false, statsBrand: '' },
   };
 
   function detectRepo() {
@@ -178,18 +188,36 @@
     }
   }
   function cleanPending() {
-    const sheet = takwinSheet();
-    if (!sheet) return;
     const since = Date.parse(state.data.generated_utc);
-    for (const [row, p] of Object.entries(state.pendingRows)) {
-      const r = sheet.rows.find((x) => String(x.row) === String(row));
+    for (const [key, p] of Object.entries(state.pendingRows)) {
+      const [brand, row] = key.includes(':') ? key.split(':') : ['takwin', key];
+      const sheet = (state.data.brands.find((b) => b.id === brand) || {}).sheet;
+      const r = sheet && sheet.rows.find((x) => String(x.row) === String(row));
       const matches = r && r.caption === p.caption && r.title === p.title;
-      if (matches || since - p.at > 30 * 60000) delete state.pendingRows[row];
+      if (matches || since - p.at > 30 * 60000) delete state.pendingRows[key];
     }
     store.set('pd_pending_rows', state.pendingRows);
   }
-  const takwinSheet = () => (state.data?.brands.find((b) => b.sheet) || {}).sheet || null;
-  const sheetBrand = () => (state.data?.brands.find((b) => b.sheet) || {}).id || 'takwin';
+  const ORDER = ['takwin', 'kalima_sawaa', 'quran_reels', 'quran_reels_salah'];
+  const rank = (id) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
+  const sortedBrands = () => [...(state.data?.brands || [])].sort((a, b) => rank(a.id) - rank(b.id));
+  const sheetBrands = () => sortedBrands().filter((b) => b.sheet);
+  const sheetBrand = () => {
+    const ids = sheetBrands().map((b) => b.id);
+    return ids.includes(state.filters.sheetBrand) ? state.filters.sheetBrand : ids[0];
+  };
+  const currentSheet = () => (sheetBrands().find((b) => b.id === sheetBrand()) || {}).sheet || null;
+  // brands that publish to the same Facebook page are one page on the dashboard
+  function pages() {
+    const out = new Map();
+    for (const b of sortedBrands()) {
+      if (!out.has(b.page)) out.set(b.page, []);
+      out.get(b.page).push(b);
+    }
+    return [...out.values()].map((brands) => ({ brands, name: brands.map((b) => b.name).sort((a, c) => a.length - c.length)[0] }));
+  }
+  const pageName = (brandId) => (pages().find((p) => p.brands.some((b) => b.id === brandId)) || {}).name || brandName(brandId);
+  const pendKey = (brand, row) => `${brand}:${row}`;
 
   // ------------------------------------------------------------------ numbers
   function deliveriesIn(from, to, brand) {
@@ -248,7 +276,7 @@
         h('h1', {}, 'السلام عليكم 👋'),
         h('p', {}, 'النهارده اتنشر ', h('span', { class: 'num' }, n(k.todaySent)), ' منشور على المنصات',
           k.todayAttn ? [' و', h('span', { class: 'num' }, n(k.todayAttn)), ' محتاجين تدخل منك'] : '', '.',
-          nextSlot ? [' الميعاد الجاي: ', h('span', { class: 'num' }, `${brandName(nextSlot.brand)} · ${SLOT[nextSlot.slot] || nextSlot.slot} ${dayLabel(nextSlot.date)} ${hhmm(nextSlot.time)}`)] : '')),
+          nextSlot ? [' الميعاد الجاي: ', h('span', { class: 'num' }, `${pageName(nextSlot.brand)} · ${slotLabel(nextSlot.brand, nextSlot.slot)} ${dayLabel(nextSlot.date)} ${hhmm(nextSlot.time)}`)] : '')),
       d.paused ? pill('⏸ النشر التلقائي موقوف', 'bad') : h('span', { class: 'pill ok' }, h('span', { class: 'dot' }), 'النشر التلقائي شغال'));
 
     const delta = k.prev7 ? Math.round(((k.sent7 - k.prev7) / k.prev7) * 100) : null;
@@ -261,13 +289,18 @@
     const problems = d.problems.length ? h('div', { class: 'glass card notice bad' },
       h('h3', { text: 'مشاكل في آخر تحديث' }), h('ul', {}, d.problems.map((p) => h('li', { text: p })))) : null;
 
-    const cards = [];
-    for (const b of d.brands) {
-      for (const s of b.streams) cards.push(accountCard(b, s));
-      if (b.sheet) cards.push(duaSummaryCard(b));
-    }
+    const groups = pages().map((pg) => {
+      const cards = [];
+      for (const b of pg.brands) {
+        for (const s of b.streams) cards.push(accountCard(b, s));
+        if (b.sheet) cards.push(duaSummaryCard(b));
+      }
+      return [h('div', { class: 'page-head' }, h('span', { class: 'page-name', text: pg.name }),
+        h('span', { class: 'faint', text: pg.brands.length > 1 ? `${pg.brands.length} جداول نشر على نفس الصفحة` : '' })),
+        h('div', { class: 'grid accounts' }, cards)];
+    });
     $('#tab-overview').replaceChildren(hero, problems || '', kp,
-      title('الحسابات وفاضل قد إيه'), h('div', { class: 'grid accounts' }, cards),
+      title('الصفحات وفاضل قد إيه'), ...groups.flat(),
       title('اللي عليه الدور', 'النهارده وبكرة بتوقيت القاهرة'), timeline());
   }
   function kpi(label, value, sub) {
@@ -283,7 +316,7 @@
     const next = s.queue[0];
     return h('div', { class: 'glass acct' },
       h('div', { class: 'acct-head' },
-        h('div', {}, h('div', { class: 'acct-brand', text: b.name }), h('div', { class: 'acct-name', text: streamLabel(b.id, s.name) })),
+        h('div', {}, h('div', { class: 'acct-brand', text: pageName(b.id) }), h('div', { class: 'acct-name', text: streamLabel(b.id, s.name) })),
         low ? pill('قرب يخلص', 'bad') : pill(`${s.per_day} في اليوم`)),
       h('div', { class: 'big' }, left == null ? '—' : n(left), h('small', {}, 'فيديو فاضل')),
       h('div', { class: 'bar' + (low ? ' low' : '') }, h('i', { style: `width:${pct}%` })),
@@ -303,12 +336,12 @@
     const next = sh.rows.find((r) => r.row === sh.next_row);
     return h('div', { class: 'glass acct' },
       h('div', { class: 'acct-head' },
-        h('div', {}, h('div', { class: 'acct-brand', text: b.name }), h('div', { class: 'acct-name', text: 'الأدعية (الكابشن)' })),
+        h('div', {}, h('div', { class: 'acct-brand', text: pageName(b.id) }), h('div', { class: 'acct-name', text: sheetTitle(b.id)[0] })),
         pill('بتتلف بالترتيب')),
-      h('div', { class: 'big' }, n(sh.usable), h('small', {}, 'دعاء جاهز')),
+      h('div', { class: 'big' }, n(sh.usable), h('small', {}, b.id === 'takwin' ? 'دعاء جاهز' : 'نص جاهز')),
       h('div', { class: 'faint' }, `${n(sh.never_posted)} منهم لسه ما اتنشروش ولا مرة`),
       next ? h('div', { class: 'next' }, h('div', { class: 'k', text: `عليه الدور · صف ${next.row}` }), h('div', { class: 't', text: next.caption })) : '',
-      h('div', { class: 'row' }, h('a', { class: 'btn sm', href: '#duas' }, '✎ عدّل الأدعية'), link(sh.url, 'افتح الشيت', 'btn ghost sm')));
+      h('div', { class: 'row' }, h('a', { class: 'btn sm', href: '#duas', onclick: () => { state.filters.sheetBrand = b.id; renderDuas(); } }, '✎ عدّل النصوص'), link(sh.url, 'افتح الشيت', 'btn ghost sm')));
   }
   function timeline() {
     const d = state.data;
@@ -320,7 +353,7 @@
       if (s.date !== lastDay) { box.append(h('div', { class: 'day-sep', text: dayLabel(s.date) })); lastDay = s.date; }
       const [st, tone] = SLOT_STATUS[s.status] || [s.status, ''];
       const what = h('div', { class: 'what' },
-        h('div', { class: 'row' }, h('strong', { text: s.brand_name }), h('span', { class: 'faint', text: '· ' + (SLOT[s.slot] || s.slot) })),
+        h('div', { class: 'row' }, h('strong', { text: pageName(s.brand) }), h('span', { class: 'faint', text: '· ' + slotLabel(s.brand, s.slot) })),
         s.videos.map((v) => h('div', { class: 't' }, h('span', { class: 'faint', text: streamLabel(s.brand, v.stream) + ': ' }), v.title)),
         !s.videos.length && s.status === 'scheduled' ? h('div', { class: 'faint', text: 'مفيش فيديو متاح للميعاد ده' }) : '',
         s.caption ? h('div', { class: 'dua', text: `صف ${s.text_row}: ${s.caption}` }) : '',
@@ -342,9 +375,9 @@
     for (const b of d.brands) {
       for (const s of b.streams) {
         const head = h('div', { class: 'spread' },
-          h('div', {}, h('div', { class: 'acct-brand', text: b.name }), h('h2', { text: streamLabel(b.id, s.name) })),
+          h('div', {}, h('div', { class: 'acct-brand', text: pageName(b.id) }), h('h2', { text: streamLabel(b.id, s.name) })),
           h('div', { class: 'row' }, pill(`فاضل ${n(s.left)}`, 'gold'), s.days_left != null ? pill(`≈ ${s.days_left} يوم`) : '',
-            pill('المواعيد: ' + s.slots.map((x) => SLOT[x] || x).join('، ')), link(s.folder, 'فولدر Drive', 'btn ghost sm')));
+            pill('المواعيد: ' + s.slots.map((x) => slotLabel(b.id, x)).join('، ')), link(s.folder, 'فولدر Drive', 'btn ghost sm')));
         const list = h('div', { class: 'list' }, s.queue.length ? s.queue.map((v, i) => queueItem(b, s, v, i)) : h('div', { class: 'empty', text: 'الطابور فاضي' }));
         const more = s.left > s.queue.length ? h('div', { class: 'faint', text: `و${n(s.left - s.queue.length)} فيديو كمان بعدهم.` }) : '';
         const skipped = s.skipped.length ? h('details', {},
@@ -391,30 +424,35 @@
 
   // ------------------------------------------------------------------ duas
   function renderDuas() {
-    const sh = takwinSheet();
+    const sh = currentSheet();
+    const brand = sheetBrand();
     const box = $('#tab-duas');
-    if (!sh) { box.replaceChildren(h('div', { class: 'glass card empty', text: 'شيت الأدعية مش متاح في آخر تحديث.' })); return; }
+    if (!sh) { box.replaceChildren(h('div', { class: 'glass card empty', text: 'شيتات النصوص مش متاحة في آخر تحديث.' })); return; }
+    const picker = h('div', { class: 'seg' }, sheetBrands().map((b) => h('button', {
+      class: b.id === brand ? 'on' : '', onclick: () => { state.filters.sheetBrand = b.id; renderDuas(); },
+    }, sheetTitle(b.id)[0], h('small', {}, ` ${n(b.sheet.rows.length)}`))));
     const q = state.filters.duaQuery.trim();
     const shown = sh.rows.filter((r) => {
       if (state.filters.duaShow === 'never' && r.posted_at) return false;
       if (state.filters.duaShow === 'posted' && !r.posted_at) return false;
       return !q || r.caption.includes(q) || r.title.includes(q) || String(r.row) === q;
     });
-    const search = h('input', { type: 'search', placeholder: 'دوّر في الأدعية أو رقم الصف…', value: state.filters.duaQuery,
+    const search = h('input', { type: 'search', placeholder: 'دوّر في النصوص أو رقم الصف…', value: state.filters.duaQuery,
       oninput: (e) => { state.filters.duaQuery = e.target.value; clearTimeout(renderDuas.t); renderDuas.t = setTimeout(() => { renderDuas(); const el = $('#tab-duas input[type=search]'); el.focus(); el.setSelectionRange(el.value.length, el.value.length); }, 250); } });
     const show = h('select', { onchange: (e) => { state.filters.duaShow = e.target.value; renderDuas(); }, style: 'max-width:200px' },
-      [['all', 'كل الأدعية'], ['never', 'لسه ما اتنشرتش'], ['posted', 'اتنشرت قبل كده']].map(([v, l]) => h('option', { value: v, selected: state.filters.duaShow === v }, l)));
+      [['all', 'كل الصفوف'], ['never', 'لسه ما اتنشرتش'], ['posted', 'اتنشرت قبل كده']].map(([v, l]) => h('option', { value: v, selected: state.filters.duaShow === v }, l)));
     const bar = h('div', { class: 'glass toolbar' }, search, show,
       h('span', { class: 'faint', text: `${n(shown.length)} من ${n(sh.rows.length)} صف · اللي عليه الدور: صف ${sh.next_row ?? '—'}` }),
       h('span', { style: 'flex:1' }),
-      h('button', { class: 'btn', onclick: addDua }, '＋ دعاء جديد'), link(sh.url, 'افتح الشيت', 'btn ghost'));
-    const note = h('p', { class: 'faint', style: 'margin:0 4px' }, 'الأدعية بتنزل بالترتيب صف ورا صف، ولما توصل للآخر بتلف من الأول. الحفظ بيكتب في شيت جوجل نفسه عن طريق GitHub، وبياخد دقيقة أو اتنين يبان هنا.');
+      h('button', { class: 'btn', onclick: addDua }, '＋ صف جديد'), link(sh.url, 'افتح الشيت', 'btn ghost'));
+    const note = h('p', { class: 'faint', style: 'margin:0 4px' }, 'النصوص بتنزل بالترتيب صف ورا صف، ولما توصل للآخر بتلف من الأول. الحفظ بيكتب في شيت جوجل نفسه عن طريق GitHub، وبياخد دقيقة أو اتنين يبان هنا.');
     const list = h('div', { class: 'list' }, shown.map(duaCard));
-    box.replaceChildren(title('أدعية تكوين', 'كابشن فيسبوك وإنستجرام وتيك توك + عنوان يوتيوب'), bar, note, list);
+    box.replaceChildren(title('النصوص والأدعية', 'كابشن فيسبوك وإنستجرام وتيك توك + عنوان يوتيوب'), picker, bar, note, list);
   }
   function duaCard(r) {
-    const sh = takwinSheet();
-    const pending = state.pendingRows[r.row];
+    const sh = currentSheet();
+    const brand = sheetBrand();
+    const pending = state.pendingRows[pendKey(brand, r.row)];
     const cap = h('textarea', { rows: 3 });
     cap.value = pending ? pending.caption : r.caption;
     const ttl = h('input', { type: 'text', maxlength: 100 });
@@ -432,9 +470,9 @@
     cap.addEventListener('input', sync);
     ttl.addEventListener('input', sync);
     save.addEventListener('click', async () => {
-      const ok = await action({ action: 'sheet-update', brand: sheetBrand(), row: String(r.row), caption: cap.value.trim(), title: ttl.value.trim() }, `تعديل صف ${r.row}`);
+      const ok = await action({ action: 'sheet-update', brand, row: String(r.row), caption: cap.value.trim(), title: ttl.value.trim() }, `${sheetTitle(brand)[0]}: تعديل صف ${r.row}`);
       if (ok) {
-        state.pendingRows[r.row] = { caption: cap.value.trim(), title: ttl.value.trim(), at: Date.now() };
+        state.pendingRows[pendKey(brand, r.row)] = { caption: cap.value.trim(), title: ttl.value.trim(), at: Date.now() };
         store.set('pd_pending_rows', state.pendingRows);
         renderDuas();
       }
@@ -443,7 +481,7 @@
     card.append(
       h('div', { class: 'rowno' }, h('b', { text: r.row }), h('span', { text: 'صف' })),
       h('div', { class: 'dua-fields' },
-        h('label', { class: 'field' }, 'الدعاء (الكابشن)', cap),
+        h('label', { class: 'field' }, sheetTitle(brand)[1], cap),
         h('label', { class: 'field' }, 'العنوان (يوتيوب، أقصى 100 حرف)', ttl, counter),
         h('div', { class: 'dua-foot' },
           h('div', { class: 'row' },
@@ -458,13 +496,14 @@
     const dlg = $('#dlg');
     const cap = h('textarea', { rows: 4 });
     const ttl = h('input', { type: 'text', maxlength: 100 });
-    dlg.replaceChildren(h('h3', { text: 'دعاء جديد' }), h('p', { class: 'faint', text: 'بيتضاف كصف جديد في آخر الشيت.' }),
-      h('div', { class: 'dua-fields' }, h('label', { class: 'field' }, 'الدعاء (الكابشن)', cap), h('label', { class: 'field' }, 'العنوان (أقصى 100 حرف)', ttl)),
+    const brand = sheetBrand();
+    dlg.replaceChildren(h('h3', { text: 'صف جديد · ' + sheetTitle(brand)[0] }), h('p', { class: 'faint', text: 'بيتضاف كصف جديد في آخر الشيت.' }),
+      h('div', { class: 'dua-fields' }, h('label', { class: 'field' }, sheetTitle(brand)[1], cap), h('label', { class: 'field' }, 'العنوان (أقصى 100 حرف)', ttl)),
       h('div', { class: 'row', style: 'margin-top:16px' },
         h('button', { class: 'btn', onclick: async () => {
-          if (!cap.value.trim() || !ttl.value.trim()) { toast('اكتب الدعاء والعنوان الاتنين.', 'bad'); return; }
+          if (!cap.value.trim() || !ttl.value.trim()) { toast('اكتب النص والعنوان الاتنين.', 'bad'); return; }
           dlg.close();
-          await action({ action: 'sheet-add', brand: sheetBrand(), caption: cap.value.trim(), title: ttl.value.trim() }, 'إضافة دعاء جديد');
+          await action({ action: 'sheet-add', brand, caption: cap.value.trim(), title: ttl.value.trim() }, `${sheetTitle(brand)[0]}: صف جديد`);
         } }, 'إضافة'),
         h('button', { class: 'btn ghost', onclick: () => dlg.close() }, 'إلغاء')));
     dlg.showModal();
