@@ -45,9 +45,8 @@ platforms:
     channel: "quran_reels_daily"
   youtube:
     provider: buffer
-    enabled: false             # turn on once the channel exists and is connected in Buffer
-    buffer_account: youtube_acct
-    channel: "REPLACE_WITH_YOUTUBE_CHANNEL_NAME"
+    buffer_account: tiktok_acct          # the first Buffer account (shadyyasser44.1), next to the two TikToks
+    channel: "ريلز القرآن يوميًا"
     shorts_check: { vertical: true, max_seconds: 180 }
     fallback: direct           # manual Telegram hand-off while youtube_direct.enabled is false
     privacy: private
