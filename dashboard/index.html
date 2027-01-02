@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>لوحة الناشر</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234A1521'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%23C29C6D' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="orb o3"></i></div>
+
+<header class="topbar glass">
+  <div class="brand">
+    <span class="wordmark">الناشر</span>
+    <div class="brand-sub">
+      <strong>تكوين · كلمة سواء · ريلز القرآن</strong>
+      <small id="updated">بيحمّل البيانات…</small>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs">
+    <a href="#overview" data-tab="overview">نظرة عامة</a>
+    <a href="#queue" data-tab="queue">الطابور</a>
+    <a href="#duas" data-tab="duas">النصوص والأدعية</a>
+    <a href="#posts" data-tab="posts">المنشورات</a>
+    <a href="#stats" data-tab="stats">الإحصائيات</a>
+    <a href="#settings" data-tab="settings">الإعدادات</a>
+  </nav>
+  <div class="top-actions">
+    <span class="pill" id="run-pill" hidden></span>
+    <button class="btn ghost" id="btn-refresh" title="حدّث البيانات من المصدر">⟳ تحديث</button>
+    <button class="btn" id="btn-pause">…</button>
+  </div>
+</header>
+
+<main id="app">
+  <section id="tab-overview" class="tab"></section>
+  <section id="tab-queue" class="tab" hidden></section>
+  <section id="tab-duas" class="tab" hidden></section>
+  <section id="tab-posts" class="tab" hidden></section>
+  <section id="tab-stats" class="tab" hidden></section>
+  <section id="tab-settings" class="tab" hidden></section>
+</main>
+
+<div id="toasts" aria-live="polite"></div>
+<dialog id="dlg" class="glass"></dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
